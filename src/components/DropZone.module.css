@@ -1,0 +1,75 @@
+.dropzone {
+    border: 2px dashed var(--card-border);
+    border-radius: 20px;
+    /* More rounded */
+    padding: 3rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: var(--card-bg);
+    /* Solid background */
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+    /* Slight inset for depth */
+}
+
+.dropzone:hover:not(.disabled) {
+    border-color: var(--primary);
+    background: rgba(59, 130, 246, 0.03);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.active {
+    border-color: var(--primary);
+    background: rgba(59, 130, 246, 0.08);
+    transform: scale(0.99);
+}
+
+.reject {
+    border-color: var(--danger);
+    background: rgba(239, 68, 68, 0.05);
+}
+
+.disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    z-index: 2;
+    position: relative;
+}
+
+.icon {
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+    transition: transform 0.3s ease;
+}
+
+.dropzone:hover .icon {
+    transform: translateY(-5px);
+}
+
+.title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--foreground);
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: 1rem;
+}
+
+.info {
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    opacity: 0.8;
+}

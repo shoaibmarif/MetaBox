@@ -1,0 +1,144 @@
+.card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.75rem;
+    transition: all 0.2s ease;
+    gap: 1rem;
+}
+
+.card:hover {
+    border-color: var(--card-border);
+    /* Could darken/lighten */
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.nameHeader {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.filename {
+    font-weight: 500;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--foreground);
+    max-width: 200px;
+}
+
+.badgeSuccess {
+    background: rgba(34, 197, 94, 0.1);
+    color: var(--success);
+    font-size: 0.75rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+.badgeError {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger);
+    font-size: 0.75rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+}
+
+.meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.newSize {
+    color: var(--success);
+    font-weight: 500;
+}
+
+.arrow {
+    font-size: 0.8rem;
+    opacity: 0.5;
+}
+
+.statusArea {
+    flex: 1;
+    max-width: 200px;
+    display: flex;
+    justify-content: center;
+}
+
+.progressContainer {
+    width: 100%;
+    height: 6px;
+    background: var(--card-border);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progressBar {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.errorText {
+    color: var(--danger);
+    font-size: 0.8rem;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.iconBtn {
+    padding: 0.5rem;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+}
+
+.removeBtn:hover {
+    color: var(--danger);
+    background: rgba(239, 68, 68, 0.1);
+}
+
+@media (max-width: 600px) {
+    .card {
+        flex-wrap: wrap;
+    }
+
+    .info {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+
+    .statusArea {
+        width: 100%;
+        max-width: none;
+        margin-bottom: 0.5rem;
+    }
+
+    .actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
