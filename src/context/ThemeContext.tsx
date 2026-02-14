@@ -11,23 +11,31 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('dark'); // Default to dark as per earth-toned user request
+  const [theme, setTheme] = useState<Theme>('light');
 
   useEffect(() => {
     // Check localStorage or system preference on mount
     const savedTheme = localStorage.getItem('megabox-theme') as Theme | null;
     const systemTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    
-    const initialTheme = savedTheme || systemTheme;
+
+    const initialTheme = savedTheme || 'light';
     setTheme(initialTheme);
     document.documentElement.setAttribute('data-theme', initialTheme);
   }, []);
 
   const toggleTheme = () => {
+    // Disable transitions during theme switch
+    document.documentElement.classList.add('disable-transitions');
     const newTheme = theme === 'light' ? 'dark' : 'light';
     setTheme(newTheme);
     document.documentElement.setAttribute('data-theme', newTheme);
     localStorage.setItem('megabox-theme', newTheme);
+    // Re-enable transitions after paint
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.documentElement.classList.remove('disable-transitions');
+      });
+    });
   };
 
   return (

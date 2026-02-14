@@ -1,20 +1,35 @@
 "use client";
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/context/ThemeContext';
 
 export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Prevent hydration mismatch flash
+  if (!mounted) {
+    return (
+      <button
+        className="p-2.5 rounded-2xl bg-card-bg border border-card-border text-foreground hover:border-primary transition-all shadow-sm flex items-center justify-center w-[44px] h-[44px]"
+        aria-label="Toggle Theme"
+      />
+    );
+  }
 
   return (
     <button
       onClick={toggleTheme}
       className="p-2.5 rounded-2xl bg-card-bg border border-card-border text-foreground hover:border-primary transition-all shadow-sm flex items-center justify-center group"
-      aria-label="Toggle Theme"
+      aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
     >
       <div className="relative w-6 h-6">
-        {/* Sun Icon */}
+        {/* Sun Icon — visible in LIGHT mode */}
         <svg
-          className={`absolute inset-0 transition-opacity duration-300 ${theme === 'light' ? 'opacity-100 scale-100' : 'opacity-0 scale-50'}`}
+          className={`absolute inset-0 transition-all duration-300 ${theme === 'light' ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 rotate-90'}`}
           width="24"
           height="24"
           viewBox="0 0 24 24"
@@ -35,9 +50,9 @@ export function ThemeToggle() {
           <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
         </svg>
 
-        {/* Moon Icon */}
+        {/* Moon Icon — visible in DARK mode */}
         <svg
-          className={`absolute inset-0 transition-opacity duration-300 ${theme === 'dark' ? 'opacity-100 scale-100' : 'opacity-0 scale-50'}`}
+          className={`absolute inset-0 transition-all duration-300 ${theme === 'dark' ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-90'}`}
           width="24"
           height="24"
           viewBox="0 0 24 24"

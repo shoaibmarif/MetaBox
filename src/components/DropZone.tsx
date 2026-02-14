@@ -10,11 +10,11 @@ interface DropZoneProps {
   accept?: Record<string, string[]>;
 }
 
-export function DropZone({ 
-  onFilesAdded, 
-  disabled, 
-  className, 
-  accept = { 'image/*': [] } 
+export function DropZone({
+  onFilesAdded,
+  disabled,
+  className,
+  accept = { 'image/*': [] }
 }: DropZoneProps) {
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles?.length > 0) {
@@ -26,12 +26,11 @@ export function DropZone({
     onDrop,
     disabled,
     accept,
-    maxSize: 50 * 1024 * 1024, // Increased to 50MB for video
   });
 
   return (
-    <div 
-      {...getRootProps()} 
+    <div
+      {...getRootProps()}
       className={clsx(
         styles.dropzone,
         isDragActive && styles.active,
@@ -56,7 +55,7 @@ export function DropZone({
           Drag & drop or click to select
         </p>
         <p className={styles.info}>
-          Images, Audio, or Video • Max 50MB
+          JPG, PNG, WebP, AVIF, HEIC, TIFF, BMP, GIF • No Limit
         </p>
       </div>
     </div>

@@ -10,7 +10,7 @@ interface UseZipReturn {
   files: ZipFileItem[];
   addFiles: (newFiles: File[]) => void;
   removeFile: (id: string) => void;
-  createZip: (filename?: string) => void;
+  createZip: (files?: File[]) => void;
   isProcessing: boolean;
   progress: number;
   resultBlob: Blob | null;
@@ -28,22 +28,22 @@ export function useZipCreator(): UseZipReturn {
 
   useEffect(() => {
     workerRef.current = new Worker(new URL('../workers/zip.worker.ts', import.meta.url));
-    
+
     workerRef.current.onmessage = (event) => {
       const { type, percent, success, result, error: errMsg } = event.data;
-      
+
       if (type === 'progress') {
-          setProgress(percent);
+        setProgress(percent);
       } else if (success) {
-          setResultBlob(result);
-          setIsProcessing(false);
-          setProgress(100);
+        setResultBlob(result);
+        setIsProcessing(false);
+        setProgress(100);
       } else if (errMsg) {
-          setError(errMsg);
-          setIsProcessing(false);
+        setError(errMsg);
+        setIsProcessing(false);
       } else if (success === false) { // Fallback
-          setError("Unknown error");
-          setIsProcessing(false);
+        setError("Unknown error");
+        setIsProcessing(false);
       }
     };
 
@@ -66,24 +66,23 @@ export function useZipCreator(): UseZipReturn {
     setResultBlob(null);
   };
 
-  const createZip = () => {
-    if (files.length === 0 || !workerRef.current) return;
-    
+  const createZip = (overrideFiles?: File[]) => {
+    const fileList = overrideFiles || files.map(f => f.file);
+    if (fileList.length === 0 || !workerRef.current) return;
+
     setIsProcessing(true);
     setProgress(0);
     setError(null);
     setResultBlob(null);
 
-    const fileList = files.map(f => f.file);
-    
     workerRef.current.postMessage({
-        id: uuidv4(),
-        action: 'create-zip',
-        files: fileList,
-        options: { compressionLevel: 'DEFLATE' }
+      id: uuidv4(),
+      action: 'create-zip',
+      files: fileList,
+      options: { compressionLevel: 'DEFLATE' }
     });
   };
-  
+
   const clearAll = () => {
     setFiles([]);
     setResultBlob(null);
