@@ -14,7 +14,16 @@ export function DropZone({
   onFilesAdded,
   disabled,
   className,
-  accept = { 'image/*': [] }
+  accept = {
+    'image/jpeg': [],
+    'image/png': [],
+    'image/webp': [],
+    'image/avif': [],
+    'image/tiff': [],
+    'image/bmp': [],
+    'image/gif': [],
+    'image/svg+xml': []
+  }
 }: DropZoneProps) {
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles?.length > 0) {

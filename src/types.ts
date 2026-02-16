@@ -1,4 +1,4 @@
-export type MediaType = 'image' | 'audio' | 'video';
+export type MediaType = 'image' | 'audio' | 'video' | 'pdf';
 
 export type CompressionStatus = 'idle' | 'processing' | 'completed' | 'error';
 

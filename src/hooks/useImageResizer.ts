@@ -2,11 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { MediaFileState } from '../types';
 
-interface ResizeDimensions {
-  width?: number; // Optional, if only one provided, maintain aspect ratio
-  height?: number; 
-  percentage?: number; // Scaling by percentage
+export interface ResizeDimensions {
+  width?: number;
+  height?: number;
+  percentage?: number;
   maintainAspectRatio: boolean;
+  mode: 'percentage' | 'dimensions';
 }
 
 interface UseResizerReturn {
@@ -18,32 +19,52 @@ interface UseResizerReturn {
   isProcessing: boolean;
   startResize: () => void;
   clearAll: () => void;
+  totalProcessingTime: number | null;
 }
 
 export function useImageResizer(): UseResizerReturn {
   const [files, setFiles] = useState<MediaFileState[]>([]);
-  const [dimensions, setDimensions] = useState<ResizeDimensions>({ 
-      percentage: 100, 
-      maintainAspectRatio: true 
+  const [dimensions, setDimensions] = useState<ResizeDimensions>({
+    percentage: 50,
+    maintainAspectRatio: true,
+    mode: 'percentage'
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [batchStartTime, setBatchStartTime] = useState<number | null>(null);
+  const [batchEndTime, setBatchEndTime] = useState<number | null>(null);
   const workerRef = useRef<Worker | null>(null);
+  const startTimes = useRef<Record<string, number>>({});
 
   useEffect(() => {
     workerRef.current = new Worker(new URL('../workers/image.worker.ts', import.meta.url));
-    
+
     workerRef.current.onmessage = (event) => {
-      const { id, success, result, error } = event.data;
-      
+      const { id, action, success, result, error, progress } = event.data;
+
+      if (action === 'progress') {
+        setFiles(prev => prev.map(f => f.id === id ? { ...f, progress: Math.max(10, Math.round(progress)) } : f));
+        return;
+      }
+
       setFiles(prev => prev.map(f => {
         if (f.id !== id) return f;
+
         if (success) {
+          let resultFile: File | Blob = result.file;
+          if (result.buffer) {
+            // Create file from buffer. Name might vary?
+            resultFile = new File([result.buffer], result.name || `resized.${f.format.split('/')[1]}`, { type: result.type });
+          }
+
+          const duration = Date.now() - (startTimes.current[id] || Date.now());
+
           return {
             ...f,
             status: 'completed',
-            result: result.file,
+            result: resultFile,
             resultSize: result.resultSize,
-            progress: 100
+            progress: 100,
+            processingTime: duration
           };
         } else {
           return {
@@ -64,71 +85,53 @@ export function useImageResizer(): UseResizerReturn {
   useEffect(() => {
     if (!isProcessing) return;
 
-    const nextFile = files.find(f => f.status === 'idle');
-    const currentlyProcessing = files.some(f => f.status === 'processing');
+    const cpuCores = typeof navigator !== 'undefined' ? (navigator.hardwareConcurrency || 4) : 4;
+    const CONCURRENCY_LIMIT = Math.max(2, Math.min(cpuCores - 1, 8));
+    const processingFiles = files.filter(f => f.status === 'processing');
+    const idleFiles = files.filter(f => f.status === 'idle');
 
-    if (!nextFile) {
-        if (!currentlyProcessing && files.length > 0) {
-             setIsProcessing(false);
-        }
-        return;
+    if (processingFiles.length >= CONCURRENCY_LIMIT) return;
+
+    const availableSlots = CONCURRENCY_LIMIT - processingFiles.length;
+    const filesToStart = idleFiles.slice(0, availableSlots);
+
+    if (filesToStart.length === 0) {
+      if (processingFiles.length === 0 && files.length > 0) {
+        setIsProcessing(false);
+        if (batchStartTime && !batchEndTime) setBatchEndTime(Date.now());
+      }
+      return;
     }
 
-    if (currentlyProcessing) return;
+    setFiles(prev => prev.map(f => {
+      return filesToStart.find(fs => fs.id === f.id) ? { ...f, status: 'processing', progress: 5 } : f;
+    }));
 
-    const processItem = async () => {
-        setFiles(prev => prev.map(f => f.id === nextFile.id ? { ...f, status: 'processing', progress: 10 } : f));
-        
-        // Calculate target dimensions
-        // For simple percentage resize:
-        let width, height;
-        if (dimensions.percentage && dimensions.percentage !== 100) {
-            // We need original dimensions. 
-            // We can get them via createImageBitmap in main thread or worker.
-            // Worker is safer. We pass percentage and let worker calculate?
-            // Or we check safely here.
-            
-            // Actually, best to let Worker handle "percentage" if passed, OR we get dims here.
-            // Let's pass options explicitly.
-        }
-        
-        // For MVP, if we use percentage, we might pass it.
-        // But our worker expects width/height currently?
-        // Let's check worker... "const width = options.width || bitmap.width;"
-        // We should update worker to handle percentage or calculate here.
-        // Calculating here means reading the file.
-        // Let's do it in worker to be safe/fast? 
-        // No, worker code I wrote takes width/height.
-        // Let's just pass percentage too and update worker, OR simply pass what we have.
-        // But we don't know original width/height here without reading.
-        
-        // Let's pass 'resizeOptions' object.
-        
-        if (workerRef.current) {
-            workerRef.current.postMessage({
-                id: nextFile.id,
-                action: 'resize',
-                file: nextFile.file,
-                options: {
-                    width: dimensions.width,
-                    height: dimensions.height,
-                    percentage: dimensions.percentage, // Will need to update worker to use this
-                    maintainAspectRatio: dimensions.maintainAspectRatio
-                }
-            });
-        }
-    };
+    filesToStart.forEach(async (file) => {
+      if (workerRef.current) {
+        startTimes.current[file.id] = Date.now();
+        const buffer = await file.file.arrayBuffer();
 
-    processItem();
+        workerRef.current.postMessage({
+          id: file.id,
+          action: 'resize',
+          fileBuffer: buffer,
+          fileName: file.file.name,
+          fileType: file.file.type,
+          options: {
+            width: dimensions.mode === 'dimensions' ? dimensions.width : undefined,
+            height: dimensions.mode === 'dimensions' ? dimensions.height : undefined,
+            percentage: dimensions.mode === 'percentage' ? dimensions.percentage : undefined,
+            maintainAspectRatio: dimensions.maintainAspectRatio, // Worker doesn't use this directly in 'percentage' mode but good to have
+            quality: 0.9
+          }
+        }, [buffer]);
+      }
+    });
 
   }, [files, isProcessing, dimensions]);
 
   const addFiles = (newFiles: File[]) => {
-    if (files.length + newFiles.length > 30) {
-      alert("Max 30 images allowed");
-      return;
-    }
-    
     const newEntries: MediaFileState[] = newFiles.map(f => ({
       id: uuidv4(),
       file: f,
@@ -136,36 +139,54 @@ export function useImageResizer(): UseResizerReturn {
       status: 'idle',
       progress: 0,
       originalSize: f.size,
-      format: f.type
+      format: f.type,
+      thumbnail: URL.createObjectURL(f)
     }));
-    
+
     setFiles(prev => [...prev, ...newEntries]);
+    setIsProcessing(true);
+    if (!isProcessing) {
+      setBatchStartTime(Date.now());
+      setBatchEndTime(null);
+    }
   };
 
   const removeFile = (id: string) => {
-    setFiles(prev => prev.filter(f => f.id !== id));
+    setFiles(prev => {
+      const file = prev.find(f => f.id === id);
+      if (file?.thumbnail) URL.revokeObjectURL(file.thumbnail);
+      return prev.filter(f => f.id !== id);
+    });
   };
 
   const updateDimensions = (dims: ResizeDimensions) => {
     setDimensions(dims);
-    // Reset statuses to allow re-run?
-    // setFiles...
+    // If we change dimensions, we should probably reset processed files?
+    // User might want to try different sizes.
+    // Let's NOT auto-reset status, but allow user to click "Resize All" to re-run.
+    // But "Resize All" effectively resets status.
   };
 
   const startResize = () => {
     setFiles(prev => prev.map(f => ({
-        ...f,
-        status: 'idle',
-        progress: 0,
-        result: undefined
+      ...f,
+      status: 'idle',
+      progress: 0,
+      result: undefined
     })));
     setIsProcessing(true);
+    setBatchStartTime(Date.now());
+    setBatchEndTime(null);
   };
-  
+
   const clearAll = () => {
     setFiles([]);
     setIsProcessing(false);
+    setBatchStartTime(null);
+    setBatchEndTime(null);
   };
+
+  const totalProcessingTime = batchStartTime && batchEndTime ? batchEndTime - batchStartTime : null;
 
   return {
     files,
@@ -175,6 +196,7 @@ export function useImageResizer(): UseResizerReturn {
     dimensions,
     isProcessing,
     startResize,
-    clearAll
+    clearAll,
+    totalProcessingTime
   };
 }

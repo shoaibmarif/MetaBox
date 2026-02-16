@@ -1,107 +1,97 @@
-import { useState, useEffect, useRef } from 'react';
-import { v4 as uuidv4 } from 'uuid';
-import { MediaFileState } from '../types';
+import { useState, useEffect } from 'react';
+import { trimAudio, TrimAudioOptions } from '../lib/audioTrimUtils';
+import { initFFmpeg } from '../lib/videoCompressUtils';
 
-interface TrimRange {
-  start: number;
-  end: number;
-}
-
-interface UseTrimmerReturn {
-  file: MediaFileState | null;
-  setFile: (file: File | null) => void;
-  trimRange: TrimRange;
-  setTrimRange: (range: TrimRange) => void;
+interface UseAudioTrimmerReturn {
+  file: File | null;
+  loadFile: (file: File) => void;
+  result: Blob | null;
   isProcessing: boolean;
-  startTrim: () => void;
+  progress: number;
+  options: TrimAudioOptions;
+  setOptions: (options: TrimAudioOptions) => void;
+  trim: () => Promise<void>;
   clear: () => void;
+  ffmpegLoaded: boolean;
+  duration: number;
+  setDuration: (duration: number) => void;
 }
 
-export function useAudioTrimmer(): UseTrimmerReturn {
-  const [file, setFileState] = useState<MediaFileState | null>(null);
-  const [trimRange, setTrimRange] = useState<TrimRange>({ start: 0, end: 0 });
+export function useAudioTrimmer(): UseAudioTrimmerReturn {
+  const [file, setFile] = useState<File | null>(null);
+  const [result, setResult] = useState<Blob | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const workerRef = useRef<Worker | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [options, setOptions] = useState<TrimAudioOptions>({
+    startTime: 0,
+    endTime: 0
+  });
 
   useEffect(() => {
-    workerRef.current = new Worker(new URL('../workers/audio.worker.ts', import.meta.url));
-    
-    workerRef.current.onmessage = (event) => {
-      const { id, success, result, error } = event.data;
-      
-      if (file && file.id === id) {
-          if (success) {
-            setFileState(prev => prev ? ({
-                ...prev,
-                status: 'completed',
-                result: result.file,
-                resultSize: result.resultSize,
-                progress: 100
-            }) : null);
-          } else {
-             setFileState(prev => prev ? ({
-                ...prev,
-                status: 'error',
-                error: error || 'Trim failed'
-             }) : null);
-          }
-          setIsProcessing(false);
+    const load = async () => {
+      try {
+        await initFFmpeg();
+        setFfmpegLoaded(true);
+      } catch (e) {
+        console.error("Failed into init FFmpeg", e);
       }
     };
+    load();
+  }, []);
 
-    return () => {
-      workerRef.current?.terminate();
-    };
-  }, [file]); // Re-bind if file changes? No, ref is stable. But closure on 'file' might be stale?
-  // Actually, using functional update setFileState(prev => ...) is safer.
+  const loadFile = (inputFile: File) => {
+    setFile(inputFile);
+    setResult(null);
+    setProgress(0);
+    setDuration(0);
+    setOptions({ startTime: 0, endTime: 0 });
+  };
 
-  const setFile = (newFile: File | null) => {
-    if (!newFile) {
-        setFileState(null);
-        return;
+  const trim = async () => {
+    if (!file || !ffmpegLoaded) return;
+    if (options.endTime <= options.startTime) {
+      alert("End time must be greater than start time");
+      return;
     }
-    setFileState({
-      id: uuidv4(),
-      file: newFile,
-      type: 'audio',
-      status: 'idle',
-      progress: 0,
-      originalSize: newFile.size,
-      format: 'mp3' // output format
-    });
-    setTrimRange({ start: 0, end: 0 }); // Reset range
-  };
 
-  const startTrim = () => {
-    if (!file || !workerRef.current) return;
-    
     setIsProcessing(true);
-    setFileState(prev => prev ? { ...prev, status: 'processing', progress: 0 } : null);
-
-    workerRef.current.postMessage({
-        id: file.id,
-        action: 'trim',
-        file: file.file,
-        options: {
-            startTime: trimRange.start,
-            endTime: trimRange.end,
-            format: 'mp3' // Allow config later
-        }
-    });
+    setProgress(0);
+    try {
+      const trimmedBlob = await trimAudio(file, options, (p) => {
+        setProgress(p);
+      });
+      setResult(trimmedBlob);
+    } catch (e) {
+      console.error("Audio trim failed", e);
+      alert("Audio trim failed. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
   };
-  
+
   const clear = () => {
-    setFileState(null);
+    setFile(null);
+    setResult(null);
     setIsProcessing(false);
+    setProgress(0);
+    setDuration(0);
+    setOptions({ startTime: 0, endTime: 0 });
   };
 
   return {
     file,
-    setFile,
-    trimRange,
-    setTrimRange,
+    loadFile,
+    result,
     isProcessing,
-    startTrim,
-    clear
+    progress,
+    options,
+    setOptions,
+    trim,
+    clear,
+    ffmpegLoaded,
+    duration,
+    setDuration
   };
 }

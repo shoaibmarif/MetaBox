@@ -1,147 +1,85 @@
-import { useState, useEffect, useRef } from 'react';
-import { v4 as uuidv4 } from 'uuid';
-import { MediaFileState } from '../types';
-
-interface CompressionSettings {
-  bitrate: string; // '64k', '128k', '192k', '320k'
-  format: string;
-}
+import { useState, useEffect } from 'react';
+import { compressAudio, AudioCompressOptions } from '../lib/audioCompressUtils';
+import { initFFmpeg } from '../lib/videoCompressUtils';
 
 interface UseAudioCompressorReturn {
-  files: MediaFileState[];
-  addFiles: (newFiles: File[]) => void;
-  removeFile: (id: string) => void;
-  updateSettings: (settings: CompressionSettings) => void;
-  settings: CompressionSettings;
+  file: File | null;
+  loadFile: (file: File) => void;
+  result: Blob | null;
   isProcessing: boolean;
-  startCompression: () => void;
-  clearAll: () => void;
+  progress: number;
+  options: AudioCompressOptions;
+  setOptions: (options: AudioCompressOptions) => void;
+  compress: () => Promise<void>;
+  clear: () => void;
+  ffmpegLoaded: boolean;
 }
 
 export function useAudioCompressor(): UseAudioCompressorReturn {
-  const [files, setFiles] = useState<MediaFileState[]>([]);
-  const [settings, setSettings] = useState<CompressionSettings>({ bitrate: '128k', format: 'mp3' });
+  const [file, setFile] = useState<File | null>(null);
+  const [result, setResult] = useState<Blob | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const workerRef = useRef<Worker | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
+  const [options, setOptions] = useState<AudioCompressOptions>({
+    bitrate: '128k'
+  });
 
   useEffect(() => {
-    workerRef.current = new Worker(new URL('../workers/audio.worker.ts', import.meta.url));
-    
-    workerRef.current.onmessage = (event) => {
-      const { id, success, result, error } = event.data;
-      
-      setFiles(prev => prev.map(f => {
-        if (f.id !== id) return f;
-        if (success) {
-          return {
-            ...f,
-            status: 'completed',
-            result: result.file,
-            resultSize: result.resultSize,
-            progress: 100
-          };
-        } else {
-          return {
-            ...f,
-            status: 'error',
-            error: error || 'Compression failed'
-          };
-        }
-      }));
+    const load = async () => {
+      try {
+        await initFFmpeg();
+        setFfmpegLoaded(true);
+      } catch (e) {
+        console.error("Failed into init FFmpeg", e);
+      }
     };
-
-    return () => {
-      workerRef.current?.terminate();
-    };
+    load();
   }, []);
 
-  // Queue
-  useEffect(() => {
-    if (!isProcessing) return;
-
-    const nextFile = files.find(f => f.status === 'idle');
-    const currentlyProcessing = files.some(f => f.status === 'processing');
-
-    if (!nextFile) {
-        if (!currentlyProcessing && files.length > 0) {
-             setIsProcessing(false);
-        }
-        return;
-    }
-
-    if (currentlyProcessing) return;
-
-    const processItem = async () => {
-        setFiles(prev => prev.map(f => f.id === nextFile.id ? { ...f, status: 'processing', progress: 10 } : f));
-        
-        if (workerRef.current) {
-            workerRef.current.postMessage({
-                id: nextFile.id,
-                action: 'compress',
-                file: nextFile.file,
-                options: {
-                    format: settings.format,
-                    bitrate: settings.bitrate
-                }
-            });
-        }
-    };
-
-    processItem();
-
-  }, [files, isProcessing, settings]);
-
-  const addFiles = (newFiles: File[]) => {
-    if (files.length + newFiles.length > 10) {
-      alert("Max 10 files allowed");
-      return;
-    }
-    
-    const newEntries: MediaFileState[] = newFiles.map(f => ({
-      id: uuidv4(),
-      file: f,
-      type: 'audio',
-      status: 'idle',
-      progress: 0,
-      originalSize: f.size,
-      format: settings.format
-    }));
-    
-    setFiles(prev => [...prev, ...newEntries]);
+  const loadFile = (inputFile: File) => {
+    setFile(inputFile);
+    setResult(null);
+    setProgress(0);
+    // Default to a reasonable bitrate if none selected? 128k is safe.
   };
 
-  const removeFile = (id: string) => {
-    setFiles(prev => prev.filter(f => f.id !== id));
-  };
+  const compress = async () => {
+    if (!file || !ffmpegLoaded) return;
 
-  const updateSettings = (newSettings: CompressionSettings) => {
-    setSettings(newSettings);
-    // Reset status?
-    setFiles(prev => prev.map(f => ({...f, status: 'idle', result: undefined})));
-  };
-
-  const startCompression = () => {
-    setFiles(prev => prev.map(f => ({
-        ...f,
-        status: f.status === 'completed' ? 'idle' : f.status === 'error' ? 'idle' : 'idle',
-        progress: 0
-    })));
     setIsProcessing(true);
+    setProgress(0);
+    try {
+      const compressedBlob = await compressAudio(file, options, (p) => {
+        setProgress(p);
+      });
+      setResult(compressedBlob);
+    } catch (e) {
+      console.error("Audio compression failed", e);
+      alert("Audio compression failed. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
   };
-  
-  const clearAll = () => {
-    setFiles([]);
+
+  const clear = () => {
+    setFile(null);
+    setResult(null);
     setIsProcessing(false);
+    setProgress(0);
+    setOptions({ bitrate: '128k' });
   };
 
   return {
-    files,
-    addFiles,
-    removeFile,
-    updateSettings,
-    settings,
+    file,
+    loadFile,
+    result,
     isProcessing,
-    startCompression,
-    clearAll
+    progress,
+    options,
+    setOptions,
+    compress,
+    clear,
+    ffmpegLoaded
   };
 }

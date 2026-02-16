@@ -1,106 +1,97 @@
 import { useState, useEffect, useRef } from 'react';
-import { v4 as uuidv4 } from 'uuid';
-import { MediaFileState } from '../types';
-
-interface TrimRange {
-  start: number;
-  end: number;
-}
+import { trimVideo, TrimVideoOptions } from '../lib/videoTrimUtils';
+import { initFFmpeg } from '../lib/videoCompressUtils';
 
 interface UseVideoTrimmerReturn {
-  file: MediaFileState | null;
-  setFile: (file: File | null) => void;
-  trimRange: TrimRange;
-  setTrimRange: (range: TrimRange) => void;
+  file: File | null;
+  loadFile: (file: File) => void;
+  result: Blob | null;
   isProcessing: boolean;
-  startTrim: () => void;
+  progress: number;
+  options: TrimVideoOptions;
+  setOptions: (options: TrimVideoOptions) => void;
+  trim: () => Promise<void>;
   clear: () => void;
+  ffmpegLoaded: boolean;
+  duration: number;
+  setDuration: (duration: number) => void;
 }
 
 export function useVideoTrimmer(): UseVideoTrimmerReturn {
-  const [file, setFileState] = useState<MediaFileState | null>(null);
-  const [trimRange, setTrimRange] = useState<TrimRange>({ start: 0, end: 0 });
+  const [file, setFile] = useState<File | null>(null);
+  const [result, setResult] = useState<Blob | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const workerRef = useRef<Worker | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [options, setOptions] = useState<TrimVideoOptions>({
+    startTime: 0,
+    endTime: 0
+  });
 
   useEffect(() => {
-    workerRef.current = new Worker(new URL('../workers/video.worker.ts', import.meta.url));
-    
-    workerRef.current.onmessage = (event) => {
-      const { id, success, result, error } = event.data;
-      
-      if (file && file.id === id) {
-          if (success) {
-            setFileState(prev => prev ? ({
-                ...prev,
-                status: 'completed',
-                result: result.file,
-                resultSize: result.resultSize,
-                progress: 100
-            }) : null);
-          } else {
-             setFileState(prev => prev ? ({
-                ...prev,
-                status: 'error',
-                error: error || 'Trim failed'
-             }) : null);
-          }
-          setIsProcessing(false);
+    const load = async () => {
+      try {
+        await initFFmpeg();
+        setFfmpegLoaded(true);
+      } catch (e) {
+        console.error("Failed into init FFmpeg", e);
       }
     };
+    load();
+  }, []);
 
-    return () => {
-      workerRef.current?.terminate();
-    };
-  }, [file]);
+  const loadFile = (inputFile: File) => {
+    setFile(inputFile);
+    setResult(null);
+    setProgress(0);
+    setDuration(0);
+    setOptions({ startTime: 0, endTime: 0 });
+  };
 
-  const setFile = (newFile: File | null) => {
-    if (!newFile) {
-        setFileState(null);
-        return;
+  const trim = async () => {
+    if (!file || !ffmpegLoaded) return;
+    if (options.endTime <= options.startTime) {
+      alert("End time must be greater than start time");
+      return;
     }
-    setFileState({
-      id: uuidv4(),
-      file: newFile,
-      type: 'video',
-      status: 'idle',
-      progress: 0,
-      originalSize: newFile.size,
-      format: 'mp4' // output format default
-    });
-    setTrimRange({ start: 0, end: 10 }); // Default 10s? Should get duration.
-  };
 
-  const startTrim = () => {
-    if (!file || !workerRef.current) return;
-    
     setIsProcessing(true);
-    setFileState(prev => prev ? { ...prev, status: 'processing', progress: 0 } : null);
-
-    workerRef.current.postMessage({
-        id: file.id,
-        action: 'trim',
-        file: file.file,
-        options: {
-            startTime: trimRange.start,
-            endTime: trimRange.end,
-            format: 'mp4' 
-        }
-    });
+    setProgress(0);
+    try {
+      const trimmedBlob = await trimVideo(file, options, (p) => {
+        setProgress(p);
+      });
+      setResult(trimmedBlob);
+    } catch (e) {
+      console.error("Trim failed", e);
+      alert("Trim failed. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
   };
-  
+
   const clear = () => {
-    setFileState(null);
+    setFile(null);
+    setResult(null);
     setIsProcessing(false);
+    setProgress(0);
+    setDuration(0);
+    setOptions({ startTime: 0, endTime: 0 });
   };
 
   return {
     file,
-    setFile,
-    trimRange,
-    setTrimRange,
+    loadFile,
+    result,
     isProcessing,
-    startTrim,
-    clear
+    progress,
+    options,
+    setOptions,
+    trim,
+    clear,
+    ffmpegLoaded,
+    duration,
+    setDuration
   };
 }

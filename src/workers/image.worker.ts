@@ -116,6 +116,11 @@ async function handleCompression(file: File, options: any, id?: string): Promise
     return file;
   }
 
+  // 1.5 SKIP SVG and GIF (animations) to avoid breaking them
+  if (file.type === 'image/svg+xml' || file.type === 'image/gif') {
+    return file;
+  }
+
   const defaultOptions = {
     maxSizeMB: options.maxSizeMB || (file.size / (1024 * 1024)) * 0.8, // Aim for 20% reduction if not specified
     maxWidthOrHeight: options.maxWidthOrHeight || 4096, // Use high limit for quality preservation
@@ -161,8 +166,19 @@ async function handleResize(file: File, options: any): Promise<File | Blob> {
   if (options.percentage) {
     width = Math.round(bitmap.width * (options.percentage / 100));
     height = Math.round(bitmap.height * (options.percentage / 100));
+  } else if (options.maintainAspectRatio) {
+    if (options.width && !options.height) {
+      width = options.width;
+      height = Math.round(bitmap.height * (options.width / bitmap.width));
+    } else if (options.height && !options.width) {
+      height = options.height;
+      width = Math.round(bitmap.width * (options.height / bitmap.height));
+    } else {
+      width = options.width || bitmap.width;
+      height = options.height || bitmap.height;
+    }
   } else {
-    // Fallback or explicit dimensions
+    // Exact dimensions or fallback
     width = width || bitmap.width;
     height = height || bitmap.height;
   }

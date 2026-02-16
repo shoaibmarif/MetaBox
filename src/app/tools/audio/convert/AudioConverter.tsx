@@ -1,0 +1,142 @@
+"use client";
+import React from 'react';
+import { useAudioConverter } from '@/hooks/useAudioConverter';
+import { DropZone } from '@/components/DropZone';
+import { Button } from '@/components/Button';
+import { saveAs } from 'file-saver';
+import clsx from 'clsx';
+import { AudioFormat } from '@/lib/audioConvertUtils';
+
+export function AudioConverter() {
+    const {
+        file,
+        loadFile,
+        result,
+        isProcessing,
+        progress,
+        options,
+        setOptions,
+        convert,
+        clear,
+        ffmpegLoaded
+    } = useAudioConverter();
+
+    const handleDownload = () => {
+        if (!result) return;
+        saveAs(result, `converted-${file?.name.split('.')[0]}.${options.format}`);
+    };
+
+    if (!ffmpegLoaded) {
+        return (
+            <div className="text-center p-12 text-text-muted">
+                <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+                Loading audio processor...
+            </div>
+        );
+    }
+
+    const formats: AudioFormat[] = ['mp3', 'wav', 'aac', 'ogg', 'm4a'];
+
+    return (
+        <div className="space-y-8">
+            {!file ? (
+                <div className="bg-card rounded-2xl border border-card-border p-6 shadow-sm">
+                    <DropZone
+                        onFilesAdded={(files) => files.length > 0 && loadFile(files[0])}
+                        accept={{ 'audio/*': ['.mp3', '.wav', '.ogg', '.aac', '.m4a', '.flac', '.wma'] }}
+                    />
+                    <p className="text-xs text-center text-text-muted mt-2">Max file size: 200MB</p>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+                    {/* Controls */}
+                    <div className="space-y-6">
+                        <div className="bg-card border border-card-border rounded-2xl p-6 flex flex-col items-center gap-4">
+                            <div className="w-16 h-16 bg-purple-100 dark:bg-purple-900/20 rounded-xl flex items-center justify-center text-purple-500 text-2xl">
+                                🎵
+                            </div>
+                            <div className="text-center">
+                                <p className="font-medium">{file.name}</p>
+                                <p className="text-sm text-text-muted">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                            </div>
+                            <Button variant="secondary" onClick={clear} className="text-xs px-2 py-1 h-8">Change Audio</Button>
+                        </div>
+
+                        <div className="bg-card border border-card-border rounded-2xl p-6 space-y-6">
+                            <div>
+                                <h3 className="font-bold text-sm mb-3">Output Format</h3>
+                                <div className="grid grid-cols-3 gap-3">
+                                    {formats.map((fmt) => (
+                                        <button
+                                            key={fmt}
+                                            onClick={() => setOptions({ ...options, format: fmt })}
+                                            className={clsx(
+                                                "py-2 px-3 rounded-lg text-sm font-medium uppercase transition-all border",
+                                                options.format === fmt
+                                                    ? "bg-primary text-primary-foreground border-primary"
+                                                    : "bg-card-bg border-card-border hover:border-primary/50"
+                                            )}
+                                        >
+                                            {fmt}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="pt-4 border-t border-card-border">
+                                <Button
+                                    onClick={convert}
+                                    isLoading={isProcessing}
+                                    disabled={isProcessing}
+                                    className="w-full h-12 text-lg"
+                                >
+                                    {isProcessing ? `Converting... ${progress}%` : 'Convert Audio'}
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Result */}
+                    <div className="bg-card border border-card-border rounded-2xl p-8 flex items-center justify-center bg-gray-50 dark:bg-[#151515]">
+                        {!result ? (
+                            <div className="text-center text-text-muted space-y-2">
+                                <div className="text-4xl opacity-20">🎧</div>
+                                <p>Select a format and click Convert.</p>
+                                <p className="text-xs max-w-xs mx-auto opacity-70">
+                                    Process happens in browser.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="text-center space-y-6 max-w-md animate-in fade-in zoom-in duration-300">
+                                <div className="w-24 h-24 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center mx-auto text-green-500 text-4xl mb-4">
+                                    ✓
+                                </div>
+                                <h3 className="text-2xl font-bold text-green-600 dark:text-green-400">Converted!</h3>
+
+                                <div className="flex justify-center gap-8 text-sm">
+                                    <div>
+                                        <p className="text-text-muted mb-1">From</p>
+                                        <p className="font-bold uppercase">{file.name.split('.').pop()}</p>
+                                    </div>
+                                    <div className="text-3xl text-text-muted">→</div>
+                                    <div>
+                                        <p className="text-text-muted mb-1">To</p>
+                                        <p className="font-bold uppercase text-green-600">{options.format}</p>
+                                    </div>
+                                </div>
+
+                                <Button onClick={handleDownload} className="w-full h-12 text-lg bg-green-600 hover:bg-green-700">
+                                    Download {options.format.toUpperCase()}
+                                </Button>
+                                <Button variant="ghost" onClick={clear} className="text-xs">
+                                    Start Over
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

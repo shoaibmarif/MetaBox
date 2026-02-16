@@ -31,19 +31,19 @@ export function Footer() {
                         <h3 className="text-sm font-black uppercase tracking-widest text-foreground">Tools</h3>
                         <div className="grid grid-cols-2 gap-2">
                             {[
-                                { title: 'Image Compressor', href: '/compress' },
-                                { title: 'Image Converter', href: '/convert' },
-                                { title: 'Image Editor', href: '/edit' },
-                                { title: 'Image Resizer', href: '/resize' },
-                                { title: 'Image Cropper', href: '/crop' },
-                                { title: 'Rotate & Flip', href: '/transform' },
-                                { title: 'Image Filters', href: '/filters' },
-                                { title: 'Aspect Ratio', href: '/aspect-ratio' },
-                                { title: 'Watermark', href: '/watermark' },
-                                { title: 'EXIF Viewer', href: '/exif' },
-                                { title: 'Image to Base64', href: '/base64' },
-                                { title: 'Color Picker', href: '/color-picker' },
-                                { title: 'ICO Generator', href: '/ico-generator' },
+                                { title: 'Image Compressor', href: '/tools/image/compress' },
+                                { title: 'Image Converter', href: '/tools/image/convert' },
+                                { title: 'Image Editor', href: '/tools/image/edit' },
+                                { title: 'Image Resizer', href: '/tools/image/resize' },
+                                { title: 'Image Cropper', href: '/tools/image/crop' },
+                                { title: 'Rotate & Flip', href: '/tools/image/transform' },
+                                { title: 'Image Filters', href: '/tools/image/filters' },
+                                { title: 'Aspect Ratio', href: '/tools/image/aspect-ratio' },
+                                { title: 'Watermark', href: '/tools/image/watermark' },
+                                { title: 'EXIF Viewer', href: '/tools/image/exif' },
+                                { title: 'Image to Base64', href: '/tools/image/base64' },
+                                { title: 'Color Picker', href: '/tools/image/color-picker' },
+                                { title: 'ICO Generator', href: '/tools/image/ico-generator' },
                             ].map((tool) => (
                                 <Link
                                     key={tool.href}

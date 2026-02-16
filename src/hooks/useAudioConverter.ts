@@ -1,147 +1,84 @@
-import { useState, useEffect, useRef } from 'react';
-import { v4 as uuidv4 } from 'uuid';
-import { MediaFileState } from '../types';
+import { useState, useEffect } from 'react';
+import { convertAudio, AudioConvertOptions, AudioFormat } from '../lib/audioConvertUtils';
+import { initFFmpeg } from '../lib/videoCompressUtils';
 
-interface UseAudioReturn {
-  files: MediaFileState[];
-  addFiles: (newFiles: File[]) => void;
-  removeFile: (id: string) => void;
-  updateFormat: (id: string, format: string) => void;
-  updateAllFormats: (format: string) => void;
-  targetFormat: string;
+interface UseAudioConverterReturn {
+  file: File | null;
+  loadFile: (file: File) => void;
+  result: Blob | null;
   isProcessing: boolean;
-  startConversion: () => void;
-  clearAll: () => void;
+  progress: number;
+  options: AudioConvertOptions;
+  setOptions: (options: AudioConvertOptions) => void;
+  convert: () => Promise<void>;
+  clear: () => void;
+  ffmpegLoaded: boolean;
 }
 
-export function useAudioConverter(): UseAudioReturn {
-  const [files, setFiles] = useState<MediaFileState[]>([]);
-  const [targetFormat, setTargetFormat] = useState('mp3');
+export function useAudioConverter(): UseAudioConverterReturn {
+  const [file, setFile] = useState<File | null>(null);
+  const [result, setResult] = useState<Blob | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const workerRef = useRef<Worker | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
+  const [options, setOptions] = useState<AudioConvertOptions>({
+    format: 'mp3'
+  });
 
   useEffect(() => {
-    workerRef.current = new Worker(new URL('../workers/audio.worker.ts', import.meta.url));
-    
-    workerRef.current.onmessage = (event) => {
-      const { id, success, result, error } = event.data;
-      
-      setFiles(prev => prev.map(f => {
-        if (f.id !== id) return f;
-        if (success) {
-          return {
-            ...f,
-            status: 'completed',
-            result: result.file,
-            resultSize: result.resultSize,
-            progress: 100
-          };
-        } else {
-          return {
-            ...f,
-            status: 'error',
-            error: error || 'Conversion failed'
-          };
-        }
-      }));
+    const load = async () => {
+      try {
+        await initFFmpeg();
+        setFfmpegLoaded(true);
+      } catch (e) {
+        console.error("Failed into init FFmpeg", e);
+      }
     };
-
-    return () => {
-      workerRef.current?.terminate();
-    };
+    load();
   }, []);
 
-  // Queue
-  useEffect(() => {
-    if (!isProcessing) return;
-
-    const nextFile = files.find(f => f.status === 'idle');
-    const currentlyProcessing = files.some(f => f.status === 'processing');
-
-    if (!nextFile) {
-        if (!currentlyProcessing && files.length > 0) {
-             setIsProcessing(false);
-        }
-        return;
-    }
-
-    if (currentlyProcessing) return;
-
-    const processItem = async () => {
-        setFiles(prev => prev.map(f => f.id === nextFile.id ? { ...f, status: 'processing', progress: 10 } : f));
-        
-        if (workerRef.current) {
-            workerRef.current.postMessage({
-                id: nextFile.id,
-                action: 'convert',
-                file: nextFile.file,
-                options: {
-                    format: nextFile.format || targetFormat,
-                    bitrate: '192k' // Default high quality
-                }
-            });
-        }
-    };
-
-    processItem();
-
-  }, [files, isProcessing, targetFormat]);
-
-  const addFiles = (newFiles: File[]) => {
-    if (files.length + newFiles.length > 10) { // Lower limit for audio
-      alert("Max 10 audio files allowed");
-      return;
-    }
-    
-    const newEntries: MediaFileState[] = newFiles.map(f => ({
-      id: uuidv4(),
-      file: f,
-      type: 'audio',
-      status: 'idle',
-      progress: 0,
-      originalSize: f.size,
-      format: targetFormat
-    }));
-    
-    setFiles(prev => [...prev, ...newEntries]);
+  const loadFile = (inputFile: File) => {
+    setFile(inputFile);
+    setResult(null);
+    setProgress(0);
+    // Reset options or keep them? Let's keep specific format.
   };
 
-  const removeFile = (id: string) => {
-    setFiles(prev => prev.filter(f => f.id !== id));
-  };
+  const convert = async () => {
+    if (!file || !ffmpegLoaded) return;
 
-  const updateFormat = (id: string, format: string) => {
-    setFiles(prev => prev.map(f => f.id === id ? { ...f, format, status: 'idle', result: undefined } : f));
-  };
-
-  const updateAllFormats = (format: string) => {
-    setTargetFormat(format);
-    setFiles(prev => prev.map(f => ({ ...f, format, status: 'idle', result: undefined })));
-  };
-
-  const startConversion = () => {
-    setFiles(prev => prev.map(f => ({
-        ...f,
-        status: f.status === 'completed' ? 'idle' : f.status === 'error' ? 'idle' : 'idle',
-        progress: 0
-    })));
     setIsProcessing(true);
+    setProgress(0);
+    try {
+      const convertedBlob = await convertAudio(file, options, (p) => {
+        setProgress(p);
+      });
+      setResult(convertedBlob);
+    } catch (e) {
+      console.error("Audio conversion failed", e);
+      alert("Audio conversion failed. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
   };
-  
-  const clearAll = () => {
-    setFiles([]);
+
+  const clear = () => {
+    setFile(null);
+    setResult(null);
     setIsProcessing(false);
+    setProgress(0);
   };
 
   return {
-    files,
-    addFiles,
-    removeFile,
-    updateFormat,
-    updateAllFormats,
-    targetFormat,
+    file,
+    loadFile,
+    result,
     isProcessing,
-    startConversion,
-    clearAll
+    progress,
+    options,
+    setOptions,
+    convert,
+    clear,
+    ffmpegLoaded
   };
 }

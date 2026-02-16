@@ -1,147 +1,82 @@
-import { useState, useEffect, useRef } from 'react';
-import { v4 as uuidv4 } from 'uuid';
-import { MediaFileState } from '../types';
-
-interface CompressionSettings {
-  crf: string; // '18'-'35'
-  format: string;
-}
+import { useState, useRef, useEffect } from 'react';
+import { compressVideo, CompressVideoOptions, initFFmpeg } from '../lib/videoCompressUtils';
 
 interface UseVideoCompressorReturn {
-  files: MediaFileState[];
-  addFiles: (newFiles: File[]) => void;
-  removeFile: (id: string) => void;
-  updateSettings: (settings: CompressionSettings) => void;
-  settings: CompressionSettings;
+  file: File | null;
+  loadFile: (file: File) => void;
+  result: Blob | null;
   isProcessing: boolean;
-  startCompression: () => void;
-  clearAll: () => void;
+  progress: number;
+  options: CompressVideoOptions;
+  setOptions: (options: CompressVideoOptions) => void;
+  compress: () => Promise<void>;
+  clear: () => void;
+  ffmpegLoaded: boolean;
 }
 
 export function useVideoCompressor(): UseVideoCompressorReturn {
-  const [files, setFiles] = useState<MediaFileState[]>([]);
-  // CRF 28 is good compression/quality balance for x264
-  const [settings, setSettings] = useState<CompressionSettings>({ crf: '28', format: 'mp4' });
+  const [file, setFile] = useState<File | null>(null);
+  const [result, setResult] = useState<Blob | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const workerRef = useRef<Worker | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
+  const [options, setOptions] = useState<CompressVideoOptions>({
+    quality: 'medium',
+    resolution: 'original'
+  });
 
   useEffect(() => {
-    workerRef.current = new Worker(new URL('../workers/video.worker.ts', import.meta.url));
-    
-    workerRef.current.onmessage = (event) => {
-      const { id, success, result, error } = event.data;
-      
-      setFiles(prev => prev.map(f => {
-        if (f.id !== id) return f;
-        if (success) {
-          return {
-            ...f,
-            status: 'completed',
-            result: result.file,
-            resultSize: result.resultSize,
-            progress: 100
-          };
-        } else {
-          return {
-            ...f,
-            status: 'error',
-            error: error || 'Compression failed'
-          };
-        }
-      }));
+    const load = async () => {
+      try {
+        await initFFmpeg();
+        setFfmpegLoaded(true);
+      } catch (e) {
+        console.error("Failed into init FFmpeg", e);
+      }
     };
-
-    return () => {
-      workerRef.current?.terminate();
-    };
+    load();
   }, []);
 
-  // Queue
-  useEffect(() => {
-    if (!isProcessing) return;
-
-    const nextFile = files.find(f => f.status === 'idle');
-    const currentlyProcessing = files.some(f => f.status === 'processing');
-
-    if (!nextFile) {
-        if (!currentlyProcessing && files.length > 0) {
-             setIsProcessing(false);
-        }
-        return;
-    }
-
-    if (currentlyProcessing) return;
-
-    const processItem = async () => {
-        setFiles(prev => prev.map(f => f.id === nextFile.id ? { ...f, status: 'processing', progress: 10 } : f));
-        
-        if (workerRef.current) {
-            workerRef.current.postMessage({
-                id: nextFile.id,
-                action: 'compress',
-                file: nextFile.file,
-                options: {
-                    format: settings.format,
-                    crf: settings.crf
-                }
-            });
-        }
-    };
-
-    processItem();
-
-  }, [files, isProcessing, settings]);
-
-  const addFiles = (newFiles: File[]) => {
-    if (files.length + newFiles.length > 5) {
-      alert("Max 5 files allowed");
-      return;
-    }
-    
-    const newEntries: MediaFileState[] = newFiles.map(f => ({
-      id: uuidv4(),
-      file: f,
-      type: 'video',
-      status: 'idle',
-      progress: 0,
-      originalSize: f.size,
-      format: settings.format
-    }));
-    
-    setFiles(prev => [...prev, ...newEntries]);
+  const loadFile = (inputFile: File) => {
+    setFile(inputFile);
+    setResult(null);
+    setProgress(0);
   };
 
-  const removeFile = (id: string) => {
-    setFiles(prev => prev.filter(f => f.id !== id));
-  };
-
-  const updateSettings = (newSettings: CompressionSettings) => {
-    setSettings(newSettings);
-    setFiles(prev => prev.map(f => ({...f, status: 'idle', result: undefined})));
-  };
-
-  const startCompression = () => {
-    setFiles(prev => prev.map(f => ({
-        ...f,
-        status: f.status === 'completed' ? 'idle' : f.status === 'error' ? 'idle' : 'idle',
-        progress: 0
-    })));
+  const compress = async () => {
+    if (!file || !ffmpegLoaded) return;
     setIsProcessing(true);
+    setProgress(0);
+    try {
+      const compressedBlob = await compressVideo(file, options, (p) => {
+        setProgress(p);
+      });
+      setResult(compressedBlob);
+    } catch (e) {
+      console.error("Compression failed", e);
+      alert("Compression failed. Please try a different file or settings.");
+    } finally {
+      setIsProcessing(false);
+    }
   };
-  
-  const clearAll = () => {
-    setFiles([]);
+
+  const clear = () => {
+    setFile(null);
+    setResult(null);
     setIsProcessing(false);
+    setProgress(0);
   };
 
   return {
-    files,
-    addFiles,
-    removeFile,
-    updateSettings,
-    settings,
+    file,
+    loadFile,
+    result,
     isProcessing,
-    startCompression,
-    clearAll
+    progress,
+    options,
+    setOptions,
+    compress,
+    clear,
+    ffmpegLoaded
   };
 }

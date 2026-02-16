@@ -2,57 +2,52 @@ import { useState, useEffect, useRef } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { MediaFileState } from '../types';
 
-interface FilterSettings {
-  brightness: number; // 0-200, default 100
-  contrast: number;   // 0-200, default 100
-  saturate: number;   // 0-200, default 100
-  grayscale: number;  // 0-100, default 0
-  sepia: number;      // 0-100, default 0
-  blur: number;       // 0-20 (px), default 0
-  invert: number;     // 0-100, default 0
+export interface FilterOptions {
+  brightness: number;
+  contrast: number;
+  saturate: number;
+  grayscale: number;
+  sepia: number;
+  blur: number;
+  invert: number;
 }
-
-const DEFAULT_FILTERS: FilterSettings = {
-  brightness: 100,
-  contrast: 100,
-  saturate: 100,
-  grayscale: 0,
-  sepia: 0,
-  blur: 0,
-  invert: 0
-};
 
 interface UseFiltersReturn {
   files: MediaFileState[];
   addFiles: (newFiles: File[]) => void;
   removeFile: (id: string) => void;
-  updateFilters: (settings: FilterSettings) => void;
-  filters: FilterSettings;
+  selectedFileId: string | null;
+  selectFile: (id: string | null) => void;
+  applyFilter: (id: string, options: FilterOptions) => void;
   isProcessing: boolean;
-  applyFilters: () => void;
   clearAll: () => void;
-  resetFilters: () => void;
 }
 
 export function useImageFilters(): UseFiltersReturn {
   const [files, setFiles] = useState<MediaFileState[]>([]);
-  const [filters, setFilters] = useState<FilterSettings>(DEFAULT_FILTERS);
+  const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const workerRef = useRef<Worker | null>(null);
 
   useEffect(() => {
     workerRef.current = new Worker(new URL('../workers/image.worker.ts', import.meta.url));
-    
+
     workerRef.current.onmessage = (event) => {
       const { id, success, result, error } = event.data;
-      
+
       setFiles(prev => prev.map(f => {
         if (f.id !== id) return f;
+
         if (success) {
+          let resultFile: File | Blob = result.file;
+          if (result.buffer) {
+            resultFile = new File([result.buffer], result.name || `filtered-${f.format.split('/')[1]}`, { type: result.type });
+          }
+
           return {
             ...f,
             status: 'completed',
-            result: result.file,
+            result: resultFile,
             resultSize: result.resultSize,
             progress: 100
           };
@@ -64,6 +59,7 @@ export function useImageFilters(): UseFiltersReturn {
           };
         }
       }));
+      setIsProcessing(false);
     };
 
     return () => {
@@ -71,45 +67,7 @@ export function useImageFilters(): UseFiltersReturn {
     };
   }, []);
 
-  // Queue Driver
-  useEffect(() => {
-    if (!isProcessing) return;
-
-    const nextFile = files.find(f => f.status === 'idle');
-    const currentlyProcessing = files.some(f => f.status === 'processing');
-
-    if (!nextFile) {
-        if (!currentlyProcessing && files.length > 0) {
-             setIsProcessing(false);
-        }
-        return;
-    }
-
-    if (currentlyProcessing) return;
-
-    const processItem = async () => {
-        setFiles(prev => prev.map(f => f.id === nextFile.id ? { ...f, status: 'processing', progress: 10 } : f));
-        
-        if (workerRef.current) {
-            workerRef.current.postMessage({
-                id: nextFile.id,
-                action: 'filter',
-                file: nextFile.file,
-                options: filters
-            });
-        }
-    };
-
-    processItem();
-
-  }, [files, isProcessing, filters]);
-
   const addFiles = (newFiles: File[]) => {
-    if (files.length + newFiles.length > 30) {
-      alert("Max 30 images allowed");
-      return;
-    }
-    
     const newEntries: MediaFileState[] = newFiles.map(f => ({
       id: uuidv4(),
       file: f,
@@ -117,36 +75,55 @@ export function useImageFilters(): UseFiltersReturn {
       status: 'idle',
       progress: 0,
       originalSize: f.size,
-      format: f.type
+      format: f.type,
+      thumbnail: URL.createObjectURL(f)
     }));
-    
+
     setFiles(prev => [...prev, ...newEntries]);
+    if (!selectedFileId && newEntries.length > 0) {
+      setSelectedFileId(newEntries[0].id);
+    }
   };
 
   const removeFile = (id: string) => {
-    setFiles(prev => prev.filter(f => f.id !== id));
+    setFiles(prev => {
+      const file = prev.find(f => f.id === id);
+      if (file?.thumbnail) URL.revokeObjectURL(file.thumbnail);
+
+      const next = prev.filter(f => f.id !== id);
+      if (id === selectedFileId) {
+        setSelectedFileId(next.length > 0 ? next[0].id : null);
+      }
+      return next;
+    });
   };
 
-  const updateFilters = (settings: FilterSettings) => {
-    setFilters(settings);
+  const selectFile = (id: string | null) => {
+    setSelectedFileId(id);
   };
 
-  const resetFilters = () => {
-    setFilters(DEFAULT_FILTERS);
-  };
+  const applyFilter = async (id: string, options: FilterOptions) => {
+    const file = files.find(f => f.id === id);
+    if (!file || !workerRef.current) return;
 
-  const applyFilters = () => {
-    setFiles(prev => prev.map(f => ({
-        ...f,
-        status: 'idle',
-        progress: 0,
-        result: undefined
-    })));
     setIsProcessing(true);
+    setFiles(prev => prev.map(f => f.id === id ? { ...f, status: 'processing' } : f));
+
+    const buffer = await file.file.arrayBuffer();
+
+    workerRef.current.postMessage({
+      id: file.id,
+      action: 'filter',
+      fileBuffer: buffer,
+      fileName: file.file.name,
+      fileType: file.file.type,
+      options: options
+    }, [buffer]);
   };
-  
+
   const clearAll = () => {
     setFiles([]);
+    setSelectedFileId(null);
     setIsProcessing(false);
   };
 
@@ -154,11 +131,10 @@ export function useImageFilters(): UseFiltersReturn {
     files,
     addFiles,
     removeFile,
-    updateFilters,
-    filters,
+    selectedFileId,
+    selectFile,
+    applyFilter,
     isProcessing,
-    applyFilters,
-    clearAll,
-    resetFilters
+    clearAll
   };
 }
