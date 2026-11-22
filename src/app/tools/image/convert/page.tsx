@@ -1,32 +1,33 @@
 import { Metadata } from 'next';
 import { ImageConverter } from './ImageConverter';
 import { ConverterSEOContent } from './ConverterSEOContent';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
 
-export const metadata: Metadata = {
-  title: 'Free Image Converter | Convert JPG, PNG, WebP, HEIC Online',
-  description: 'Convert images between JPG, PNG, WebP, AVIF, TIFF, and HEIC formats instantly. Free, secure, and unlimited local processing with no file uploads.',
-  keywords: 'image converter, jpg to png, webp converter, heic to jpg, free image converter, bulk image converter, online converter',
-};
+export const metadata: Metadata = constructToolMetadata('image-converter');
 
 export default function ImageConverterPage() {
+  const tool = getToolSEO('image-converter')!;
+
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
-      {/* Hero Section */}
-      <div className="text-center space-y-4 mb-12">
-        <h1 className="text-4xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-          Image Converter
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+      <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
+      <div className="text-center space-y-2">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+          {tool.name}
         </h1>
-        <p className="text-lg text-text-muted max-w-2xl mx-auto leading-relaxed">
-          Convert your images to JPG, PNG, WebP or other formats instantly. <br className="hidden sm:block" />
-          Secure, client-side processing with no file limits.
+        <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto">
+          {tool.description}
         </p>
       </div>
 
-      {/* Main Tool */}
       <ImageConverter />
 
-      {/* SEO Content */}
       <ConverterSEOContent />
+
+      <ToolSEOSection toolId="image-converter" />
     </div>
   );
 }

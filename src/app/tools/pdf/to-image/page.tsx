@@ -1,43 +1,31 @@
-"use client";
 import React from 'react';
-import dynamic from 'next/dynamic';
-import { ToolFAQ } from '@/components/ToolFAQ';
+import { Metadata } from 'next';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
+import { PdfToImage } from './PdfToImage';
 
-const PdfToImage = dynamic(() => import('./PdfToImage').then(mod => mod.PdfToImage), {
-    ssr: false,
-    loading: () => <div className="p-8 text-center text-text-muted">Loading PDF Converter...</div>
-});
+export const metadata: Metadata = constructToolMetadata('pdf-to-image');
 
-export default function Page() {
+export default function PdfToImagePage() {
+    const tool = getToolSEO('pdf-to-image')!;
+
     return (
-        <div className="space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+            <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
             <div className="text-center space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">
-                    PDF to Image Converter
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+                    {tool.name}
                 </h1>
-                <p className="text-text-muted max-w-2xl mx-auto">
-                    Convert each page of your PDF into high-quality JPG images.
+                <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto font-medium">
+                    {tool.description}
                 </p>
             </div>
 
             <PdfToImage />
 
-            <ToolFAQ
-                items={[
-                    {
-                        question: "What image format do I get?",
-                        answer: "We convert pages to high-quality JPG images, which are compatible with almost everything."
-                    },
-                    {
-                        question: "Is there a page limit?",
-                        answer: "No hard limit, but large PDFs with hundreds of pages might take a while to process in your browser."
-                    },
-                    {
-                        question: "Are my files secure?",
-                        answer: "Yes! Conversion happens entirely in your browser using JavaScript. No file uploads."
-                    }
-                ]}
-            />
+            <ToolSEOSection toolId="pdf-to-image" />
         </div>
     );
 }

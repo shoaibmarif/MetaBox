@@ -1,34 +1,31 @@
-"use client";
 import React from 'react';
+import { Metadata } from 'next';
 import { AudioVolume } from './AudioVolume';
-import { ToolFAQ } from '@/components/ToolFAQ';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
 
-export default function Page() {
+export const metadata: Metadata = constructToolMetadata('audio-volume');
+
+export default function AudioVolumePage() {
+    const tool = getToolSEO('audio-volume')!;
+
     return (
-        <div className="space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+            <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
             <div className="text-center space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">
-                    Audio Volume & Channels
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+                    {tool.name}
                 </h1>
-                <p className="text-text-muted max-w-2xl mx-auto">
-                    Boost volume, mute channels, or convert between stereo and mono.
+                <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto font-medium">
+                    {tool.description}
                 </p>
             </div>
 
             <AudioVolume />
 
-            <ToolFAQ
-                items={[
-                    {
-                        question: "How much can I boost volume?",
-                        answer: "You can boost up to 300%. Be careful, as high boosts might cause distortion."
-                    },
-                    {
-                        question: "What does Mono (Mix) do?",
-                        answer: "It combines the left and right channels into one, ensuring the same sound comes out of both speakers."
-                    }
-                ]}
-            />
+            <ToolSEOSection toolId="audio-volume" />
         </div>
     );
 }

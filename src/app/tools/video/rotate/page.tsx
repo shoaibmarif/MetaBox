@@ -1,34 +1,31 @@
-"use client";
 import React from 'react';
+import { Metadata } from 'next';
 import { VideoRotator } from './VideoRotator';
-import { ToolFAQ } from '@/components/ToolFAQ';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
 
-export default function Page() {
+export const metadata: Metadata = constructToolMetadata('video-rotate');
+
+export default function VideoRotatePage() {
+    const tool = getToolSEO('video-rotate')!;
+
     return (
-        <div className="space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+            <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
             <div className="text-center space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">
-                    Video Rotator & Flipper
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+                    {tool.name}
                 </h1>
-                <p className="text-text-muted max-w-2xl mx-auto">
-                    Rotate video 90, 180, 270 degrees or flip horizontally/vertically.
+                <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto font-medium">
+                    {tool.description}
                 </p>
             </div>
 
             <VideoRotator />
 
-            <ToolFAQ
-                items={[
-                    {
-                        question: "Does it fix phone videos?",
-                        answer: "Yes, if your phone video is sideways, just rotate it 90 degrees."
-                    },
-                    {
-                        question: "Can I combine flip and rotate?",
-                        answer: "Yes, you can apply both at the same time."
-                    }
-                ]}
-            />
+            <ToolSEOSection toolId="video-rotate" />
         </div>
     );
 }

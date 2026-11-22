@@ -1,32 +1,33 @@
 import { Metadata } from 'next';
 import { ImageResizer } from './ImageResizer';
 import { ResizerSEOContent } from './ResizerSEOContent';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
 
-export const metadata: Metadata = {
-  title: 'Free Image Resizer | Resize JPG, PNG, WebP Online',
-  description: 'Resize images by pixel dimensions or percentage instantly. Free, secure, and high-quality bulk image resizing directly in your browser.',
-  keywords: 'image resizer, resize image online, bulk image resizer, change photo size, reduce image dimensions',
-};
+export const metadata: Metadata = constructToolMetadata('image-resizer');
 
 export default function ImageResizerPage() {
+  const tool = getToolSEO('image-resizer')!;
+
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
-      {/* Hero Section */}
-      <div className="text-center space-y-4 mb-12">
-        <h1 className="text-4xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-          Image Resizer
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+      <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
+      <div className="text-center space-y-2">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+          {tool.name}
         </h1>
-        <p className="text-lg text-text-muted max-w-2xl mx-auto leading-relaxed">
-          Change the dimensions of your images instantly. <br className="hidden sm:block" />
-          Resize by pixels or percentage with bulk support.
+        <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto">
+          {tool.description}
         </p>
       </div>
 
-      {/* Main Tool */}
       <ImageResizer />
 
-      {/* SEO Content */}
       <ResizerSEOContent />
+
+      <ToolSEOSection toolId="image-resizer" />
     </div>
   );
 }

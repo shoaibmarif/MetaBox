@@ -1,37 +1,31 @@
 import React from 'react';
+import { Metadata } from 'next';
 import { ImageToPdf } from './ImageToPdf';
-import { ToolFAQ } from '@/components/ToolFAQ';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
 
-export default function Page() {
+export const metadata: Metadata = constructToolMetadata('image-to-pdf');
+
+export default function ImageToPdfPage() {
+    const tool = getToolSEO('image-to-pdf')!;
+
     return (
-        <div className="space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+            <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
             <div className="text-center space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">
-                    Image to PDF Converter
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+                    {tool.name}
                 </h1>
-                <p className="text-text-muted max-w-2xl mx-auto">
-                    Convert JPG, PNG, and other images into a single professional PDF document.
+                <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto font-medium">
+                    {tool.description}
                 </p>
             </div>
 
             <ImageToPdf />
 
-            <ToolFAQ
-                items={[
-                    {
-                        question: "Can I reorder pages?",
-                        answer: "Yes, use the arrow buttons in the file list to arrange your images before converting."
-                    },
-                    {
-                        question: "Is it secure?",
-                        answer: "Fully client-side. Your images never leave your browser."
-                    },
-                    {
-                        question: "What page sizes are supported?",
-                        answer: "We support standard A4, US Letter, and a 'Fit to Image' mode that adjusts the PDF page size to match your image dimensions."
-                    }
-                ]}
-            />
+            <ToolSEOSection toolId="image-to-pdf" />
         </div>
     );
 }

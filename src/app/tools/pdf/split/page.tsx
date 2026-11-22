@@ -1,33 +1,31 @@
 import React from 'react';
+import { Metadata } from 'next';
 import { PdfSplitter } from './PdfSplitter';
-import { ToolFAQ } from '@/components/ToolFAQ';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
 
-export default function Page() {
+export const metadata: Metadata = constructToolMetadata('pdf-split');
+
+export default function PdfSplitPage() {
+    const tool = getToolSEO('pdf-split')!;
+
     return (
-        <div className="space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+            <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
             <div className="text-center space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">
-                    Split PDF
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+                    {tool.name}
                 </h1>
-                <p className="text-text-muted max-w-2xl mx-auto">
-                    Extract pages from your PDF documents or save each page as a separate file.
+                <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto font-medium">
+                    {tool.description}
                 </p>
             </div>
 
             <PdfSplitter />
 
-            <ToolFAQ
-                items={[
-                    {
-                        question: "Can I extract customized ranges?",
-                        answer: "Yes, you can specify exactly which pages to extract (e.g. '1-3, 7, 9-12')."
-                    },
-                    {
-                        question: "Does it work with large files?",
-                        answer: "Yes, provided your device has enough memory to load the PDF in the browser."
-                    }
-                ]}
-            />
+            <ToolSEOSection toolId="pdf-split" />
         </div>
     );
 }

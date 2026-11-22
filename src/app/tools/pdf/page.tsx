@@ -1,22 +1,59 @@
 import React from 'react';
+import { Metadata } from 'next';
 import { ToolGrid } from '@/components/ToolGrid';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { constructCategoryMetadata, getCategorySEO, SITE_URL } from '@/config/seo';
+
+export const metadata: Metadata = constructCategoryMetadata('pdf');
 
 export default function PDFToolsPage() {
-    return (
-        <div className="max-w-7xl mx-auto px-6 md:px-12 py-12 md:py-24">
-            <div className="text-center space-y-6 mb-16">
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-primary uppercase">
-                    PDF Tools
-                </h1>
-                <p className="text-lg md:text-xl text-text-muted max-w-2xl mx-auto">
-                    Split, merge, compress, and convert PDF files securely in your browser.
-                </p>
-            </div>
+  const cat = getCategorySEO('pdf')!;
 
-            <div className="border border-dashed border-card-border rounded-3xl p-12 text-center bg-card/10">
-                <p className="text-2xl font-bold text-text-muted mb-4">Coming Soon</p>
-                <p className="text-text-muted">We are working hard to bring you the best PDF tools.</p>
-            </div>
-        </div>
-    );
+  const collectionPageSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": cat.name,
+    "description": cat.description,
+    "url": `${SITE_URL}${cat.href}`,
+    "about": {
+      "@type": "Thing",
+      "name": "PDF Manipulation and Document Tools"
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-16 space-y-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionPageSchema) }}
+      />
+
+      <Breadcrumbs items={[{ name: cat.name, href: cat.href }]} />
+
+      <div className="text-center space-y-4 max-w-3xl mx-auto">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-primary uppercase">
+          {cat.name}
+        </h1>
+        <p className="text-base sm:text-lg md:text-xl text-text-muted leading-relaxed">
+          {cat.overview}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto">
+        {[
+          { label: 'Document Security', val: '100% Client-Side' },
+          { label: 'Capabilities', val: 'Merge, Split, Shrink' },
+          { label: 'Format', val: 'Adobe PDF & Images' },
+          { label: 'Cost', val: 'Completely Free' },
+        ].map((stat, i) => (
+          <div key={i} className="bg-card border border-card-border rounded-2xl p-4 text-center">
+            <p className="text-xs text-text-muted font-bold uppercase tracking-wider">{stat.label}</p>
+            <p className="text-sm sm:text-base font-black text-foreground mt-1">{stat.val}</p>
+          </div>
+        ))}
+      </div>
+
+      <ToolGrid category="pdf" />
+    </div>
+  );
 }

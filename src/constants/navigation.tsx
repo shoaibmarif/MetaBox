@@ -12,7 +12,10 @@ export const menuItems: MenuItem[] = [
       { title: 'Converter', href: '/tools/image/convert' },
       { title: 'Resize', href: '/tools/image/resize' },
       { title: 'Crop', href: '/tools/image/crop' },
-      { title: 'Remove BG', href: '/tools/image/remove-bg' }, // Placeholder
+      { title: 'Image Filters', href: '/tools/image/filters' },
+      { title: 'Add Border', href: '/tools/image/border' },
+      { title: 'Image Merger', href: '/tools/image/merger' },
+      { title: 'Placeholder', href: '/tools/image/placeholder' },
       { title: 'Watermark', href: '/tools/image/watermark' },
       { title: 'Rotate & Flip', href: '/tools/image/transform' },
       { title: 'EXIF Viewer', href: '/tools/image/exif' },

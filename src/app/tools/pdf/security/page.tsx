@@ -1,38 +1,31 @@
-"use client";
 import React from 'react';
+import { Metadata } from 'next';
 import { PdfSecurity } from './PdfSecurity';
-import { ToolFAQ } from '@/components/ToolFAQ';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
 
-export default function Page() {
+export const metadata: Metadata = constructToolMetadata('pdf-security');
+
+export default function PdfSecurityPage() {
+    const tool = getToolSEO('pdf-security')!;
+
     return (
-        <div className="space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+            <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
             <div className="text-center space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">
-                    PDF Security
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+                    {tool.name}
                 </h1>
-                <p className="text-text-muted max-w-2xl mx-auto">
-                    Encrypt your PDF with a password or remove password protection.
+                <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto font-medium">
+                    {tool.description}
                 </p>
             </div>
 
             <PdfSecurity />
 
-            <ToolFAQ
-                items={[
-                    {
-                        question: "What encryption is used?",
-                        answer: "We use standard PDF encryption (likely AES-128 or better depending on browser support) provided by pdf-lib."
-                    },
-                    {
-                        question: "Can I remove a password if I don't know it?",
-                        answer: "No. You must know the current password to unlock the file and remove security."
-                    },
-                    {
-                        question: "Is it secure?",
-                        answer: "Yes, all processing happens locally in your browser."
-                    }
-                ]}
-            />
+            <ToolSEOSection toolId="pdf-security" />
         </div>
     );
 }

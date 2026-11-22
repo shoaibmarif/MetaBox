@@ -1,38 +1,31 @@
-"use client";
 import React from 'react';
+import { Metadata } from 'next';
 import { VideoTrimmer } from './VideoTrimmer';
-import { ToolFAQ } from '@/components/ToolFAQ';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
 
-export default function Page() {
+export const metadata: Metadata = constructToolMetadata('video-trim');
+
+export default function VideoTrimPage() {
+    const tool = getToolSEO('video-trim')!;
+
     return (
-        <div className="space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+            <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
             <div className="text-center space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">
-                    Video Trimmer
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+                    {tool.name}
                 </h1>
-                <p className="text-text-muted max-w-2xl mx-auto">
-                    Cut out unwanted parts of your video by setting start and end times.
+                <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto font-medium">
+                    {tool.description}
                 </p>
             </div>
 
             <VideoTrimmer />
 
-            <ToolFAQ
-                items={[
-                    {
-                        question: "Is it precise?",
-                        answer: "Yes, we re-encode the video to ensure frame-accurate cutting."
-                    },
-                    {
-                        question: "Does it support large videos?",
-                        answer: "Yes, but browser memory limits apply. 500MB is a safe limit."
-                    },
-                    {
-                        question: "Can I extract multiple segments?",
-                        answer: "Currently only one segment at a time. Save it, then start over for another."
-                    }
-                ]}
-            />
+            <ToolSEOSection toolId="video-trim" />
         </div>
     );
 }

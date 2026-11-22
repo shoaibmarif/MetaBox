@@ -1,33 +1,31 @@
 import React from 'react';
+import { Metadata } from 'next';
 import { ImageBorder } from './ImageBorder';
-import { ToolFAQ } from '@/components/ToolFAQ';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
 
-export default function Page() {
+export const metadata: Metadata = constructToolMetadata('image-border');
+
+export default function ImageBorderPage() {
+    const tool = getToolSEO('image-border')!;
+
     return (
-        <div className="space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+            <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
             <div className="text-center space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">
-                    Image Border & Frame
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+                    {tool.name}
                 </h1>
-                <p className="text-text-muted max-w-2xl mx-auto">
-                    Add polished borders, colored frames, or polaroid effects to your images.
+                <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto font-medium">
+                    {tool.description}
                 </p>
             </div>
 
             <ImageBorder />
 
-            <ToolFAQ
-                items={[
-                    {
-                        question: "Does this crop my image?",
-                        answer: "No, the border is added around your image, increasing the total size."
-                    },
-                    {
-                        question: "Can I batch process?",
-                        answer: "Yes, upload multiple images and click 'Apply A' to process them all at once."
-                    }
-                ]}
-            />
+            <ToolSEOSection toolId="image-border" />
         </div>
     );
 }

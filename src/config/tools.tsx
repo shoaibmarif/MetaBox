@@ -108,6 +108,38 @@ export const tools: ToolMetadata[] = [
         category: 'image',
         icon: <svg className="w-10 h-10 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
     },
+    {
+        id: 'image-filters',
+        name: 'Image Filters',
+        description: 'Apply vintage, grayscale, blur, brightness, contrast, and artistic photo filters.',
+        href: '/tools/image/filters',
+        category: 'image',
+        icon: <svg className="w-10 h-10 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="10" /><path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor" opacity="0.3" /></svg>
+    },
+    {
+        id: 'image-border',
+        name: 'Add Image Border',
+        description: 'Add stylish borders, frames, and padding with custom colors and corner radius.',
+        href: '/tools/image/border',
+        category: 'image',
+        icon: <svg className="w-10 h-10 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" strokeWidth="2" /><rect x="7" y="7" width="10" height="10" strokeDasharray="2 2" /></svg>
+    },
+    {
+        id: 'image-merger',
+        name: 'Image Merger',
+        description: 'Combine multiple images vertically, horizontally, or in a photo collage.',
+        href: '/tools/image/merger',
+        category: 'image',
+        icon: <svg className="w-10 h-10 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="8" height="18" rx="1" /><rect x="13" y="3" width="8" height="18" rx="1" /></svg>
+    },
+    {
+        id: 'image-placeholder',
+        name: 'Placeholder Generator',
+        description: 'Generate custom dummy placeholder images by dimensions, text, and colors.',
+        href: '/tools/image/placeholder',
+        category: 'image',
+        icon: <svg className="w-10 h-10 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="3" y1="3" x2="21" y2="21" /><line x1="21" y1="3" x2="3" y2="21" /></svg>
+    },
     // --- PDF Tools ---
     {
         id: 'pdf-compress',

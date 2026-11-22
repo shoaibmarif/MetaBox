@@ -1,34 +1,31 @@
-"use client";
 import React from 'react';
+import { Metadata } from 'next';
 import { VideoCropper } from './VideoCropper';
-import { ToolFAQ } from '@/components/ToolFAQ';
+import { Breadcrumbs } from '@/components/SEO/Breadcrumbs';
+import { ToolSEOSection } from '@/components/SEO/ToolSEOSection';
+import { constructToolMetadata, getToolSEO } from '@/config/seo';
 
-export default function Page() {
+export const metadata: Metadata = constructToolMetadata('video-crop');
+
+export default function VideoCropPage() {
+    const tool = getToolSEO('video-crop')!;
+
     return (
-        <div className="space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-12 space-y-8">
+            <Breadcrumbs items={[{ name: tool.categoryName, href: tool.categoryHref }, { name: tool.name, href: tool.href }]} />
+
             <div className="text-center space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">
-                    Video Cropper
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">
+                    {tool.name}
                 </h1>
-                <p className="text-text-muted max-w-2xl mx-auto">
-                    Crop video to remove unwanted areas or change aspect ratio.
+                <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto font-medium">
+                    {tool.description}
                 </p>
             </div>
 
             <VideoCropper />
 
-            <ToolFAQ
-                items={[
-                    {
-                        question: "How does it work?",
-                        answer: "It uses FFmpeg to re-encode the video with the specified crop dimensions."
-                    },
-                    {
-                        question: "Will I lose quality?",
-                        answer: "Slightly, as re-encoding is necessary for cropping. We use high-quality settings to minimize this."
-                    }
-                ]}
-            />
+            <ToolSEOSection toolId="video-crop" />
         </div>
     );
 }
