@@ -8,9 +8,11 @@ import clsx from 'clsx';
 interface FileCardProps {
   file: MediaFileState;
   onRemove: (id: string) => void;
+  compact?: boolean;
+  className?: string;
 }
 
-export const FileCard = React.memo(function FileCard({ file, onRemove }: FileCardProps) {
+export const FileCard = React.memo(function FileCard({ file, onRemove, compact = false, className }: FileCardProps) {
   const [showCompare, setShowCompare] = useState(false);
   const [compressedUrl, setCompressedUrl] = useState<string | null>(null);
 
@@ -50,7 +52,11 @@ export const FileCard = React.memo(function FileCard({ file, onRemove }: FileCar
 
   return (
     <>
-      <div className="group relative bg-card border border-card-border rounded-xl p-3 flex items-center justify-between gap-4 transition-all hover:border-primary/50 shadow-sm hover:shadow-md will-change-transform">
+      <div className={clsx(
+        "group relative bg-card border border-card-border rounded-xl flex items-center justify-between gap-4 transition-all hover:border-primary/50 shadow-sm hover:shadow-md will-change-transform",
+        compact ? "p-2 text-sm" : "p-3",
+        className
+      )}>
         {/* Icon & Name */}
         <div className="flex items-center gap-4 flex-1 min-w-0">
           <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/10">

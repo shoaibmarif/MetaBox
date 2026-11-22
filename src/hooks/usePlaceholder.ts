@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 export interface PlaceholderConfig {
     width: number;
@@ -31,16 +31,7 @@ export function usePlaceholder(): UsePlaceholderReturn {
     const [imageUrl, setImageUrl] = useState<string | null>(null);
     const [isGenerating, setIsGenerating] = useState(false);
 
-    useEffect(() => {
-        setIsGenerating(true);
-        const timer = setTimeout(() => {
-            generatePlaceholder();
-        }, 300); // Debounce
-
-        return () => clearTimeout(timer);
-    }, [config]);
-
-    const generatePlaceholder = () => {
+    const generatePlaceholder = useCallback(() => {
         const canvas = document.createElement('canvas');
         canvas.width = config.width;
         canvas.height = config.height;
@@ -64,7 +55,16 @@ export function usePlaceholder(): UsePlaceholderReturn {
         const url = canvas.toDataURL('image/png');
         setImageUrl(url);
         setIsGenerating(false);
-    };
+    }, [config]);
+
+    useEffect(() => {
+        setIsGenerating(true);
+        const timer = setTimeout(() => {
+            generatePlaceholder();
+        }, 300); // Debounce
+
+        return () => clearTimeout(timer);
+    }, [generatePlaceholder]);
 
     return {
         config,

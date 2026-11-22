@@ -8,12 +8,14 @@ interface DropZoneProps {
   disabled?: boolean;
   className?: string;
   accept?: Record<string, string[]>;
+  compact?: boolean;
 }
 
 export function DropZone({
   onFilesAdded,
   disabled,
   className,
+  compact = false,
   accept = {
     'image/jpeg': [],
     'image/png': [],
@@ -42,6 +44,7 @@ export function DropZone({
       {...getRootProps()}
       className={clsx(
         styles.dropzone,
+        compact && "!p-4 min-h-[120px]",
         isDragActive && styles.active,
         isDragReject && styles.reject,
         disabled && styles.disabled,

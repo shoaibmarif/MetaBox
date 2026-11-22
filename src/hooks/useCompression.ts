@@ -32,6 +32,18 @@ export function useCompression(): UseCompressionReturn {
   const workerRef = useRef<Worker | null>(null);
   const startTimes = useRef<Record<string, number>>({});
 
+  const processNext = useCallback(() => {
+    setIsProcessing(prevIsProcessing => {
+      // This callback pattern for state update is good, but we need side effects.
+      // We defer to visual effect or direct call.
+      // Since we are inside onmessage, we can't reliably update state and read it instantly.
+      // We'll trigger a re-check via effect.
+      return prevIsProcessing; // Just keep current state?
+    });
+    // Actually, we just need to wake up the effect.
+    // The effect depends on 'files', so updating files (setting status to completed) will trigger it.
+  }, []);
+
   useEffect(() => {
     workerRef.current = new Worker(new URL('../workers/image.worker.ts', import.meta.url));
 
@@ -93,19 +105,7 @@ export function useCompression(): UseCompressionReturn {
     return () => {
       workerRef.current?.terminate();
     };
-  }, []);
-
-  const processNext = useCallback(() => {
-    setIsProcessing(prevIsProcessing => {
-      // This callback pattern for state update is good, but we need side effects.
-      // We defer to visual effect or direct call.
-      // Since we are inside onmessage, we can't reliably update state and read it instantly.
-      // We'll trigger a re-check via effect.
-      return prevIsProcessing; // Just keep current state?
-    });
-    // Actually, we just need to wake up the effect.
-    // The effect depends on 'files', so updating files (setting status to completed) will trigger it.
-  }, []);
+  }, [processNext]);
 
   // Effect to drive the queue
   useEffect(() => {
